@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Snooker Controller — Mobile Friendly (Portrait)</title>
+
+  <!-- Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #ffffff;
+      --muted: #666;
+      --accent:#ffd966;
+      --green:#cfead3;
+      --danger:#f8d7da;
+      --navy:#0d1b2a;
+      --slate:#182233;
+      --gold:#d4af37;
+      --text:#111;
+      --gap:10px;
+      font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    html,body{ height:100%; margin:0; background:var(--bg); -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
+    .app { box-sizing:border-box; max-width:1000px; margin:0 auto; padding:10px; }
+
+    /* LIVE STRIP */
+    .live-strip {
+      display:flex; align-items:center; justify-content:space-between;
+      background:#fff; border-radius:10px; padding:8px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.06);
+      gap:8px;
+      margin-bottom:12px;
+      position:sticky; top:8px; z-index:10;
+    }
+    .player-block { display:flex; flex-direction:column; gap:6px; min-width:90px; max-width:46%; }
+    .player-name { font-weight:800; font-size:18px; color:var(--text); display:flex; align-items:center; gap:8px; }
+    .break { font-size:13px; color:var(--gold); font-weight:700; }
+    .center-stats { display:flex; gap:8px; align-items:center; justify-content:center; flex:1; }
+    .stat { min-width:64px; padding:8px 10px; border-radius:10px; text-align:center; font-weight:800; box-shadow:0 1px 0 rgba(0,0,0,0.04); }
+    .points { background:linear-gradient(180deg,var(--gold),#b58f2a); color:#071014; font-size:20px; }
+    .frames { background:var(--slate); color:#fff; font-size:14px; padding:8px 10px; }
+    .total { background:var(--slate); color:#fff; font-size:16px; padding:8px 12px; }
+
+    /* controls */
+    .controls { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:12px; }
+    .btn {
+      height:62px; border-radius:12px; border:0; font-weight:800; font-size:18px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; padding:8px;
+      user-select:none; -webkit-tap-highlight-color: rgba(0,0,0,0);
+    }
+    .btn.point { background:var(--green); color:var(--text); }
+    .btn.foul { background:var(--danger); color:var(--text); }
+    .btn.switch { background:#efefef; color:var(--text); }
+    .btn.frame { background:#ffeacc; color:var(--text); }
+    .btn.reset { background:#dbeffa; color:var(--text); }
+    .btn.undo { background:#e8ddf7; color:var(--text); }
+    .btn.record { background:var(--accent); color:var(--text); }
+
+    .utility { display:flex; gap:8px; margin-top:12px; align-items:center; flex-wrap:wrap; }
+    input[type=text], input[type=number] { padding:10px; border-radius:10px; border:1px solid #ddd; font-size:16px; flex:1; min-width:80px; }
+    .small-btn { height:44px; padding:8px 12px; border-radius:10px; border:0; background:#f2f2f2; font-weight:700; cursor:pointer; }
+
+    .advanced { margin-top:12px; display:none; gap:8px; flex-direction:column; }
+    .advanced.show { display:flex; }
+
+    .overlay-url { background:#fafafa; padding:8px; border-radius:8px; font-size:13px; color:var(--muted); word-break:break-all; flex:1; }
+
+    @media(min-width:720px){
+      .controls { grid-template-columns: repeat(4, 1fr); }
+      .player-name { font-size:20px; }
+      .stat { min-width:76px; }
+    }
+
+    @media(max-width:360px){
+      .btn { height:68px; font-size:20px; }
+    }
+
+    .hint { margin-top:8px; font-size:12px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- LIVE STRIP -->
+    <div class="live-strip" role="region" aria-label="Live score">
+      <div class="player-block" style="align-items:flex-start">
+        <div class="break" id="player1Break">Break: 0</div>
+        <div class="player-name"><span id="player1Name">Player 1</span> <svg id="tri1" class="tri" viewBox="0 0 10 10" width="16" height="16" style="display:none"><polygon points="8,1 2,5 8,9"/></svg></div>
+      </div>
+
+      <div class="center-stats">
+        <div id="p1Points" class="stat points">0</div>
+        <div id="framesLeft" class="stat frames">0</div>
+        <div id="totalSlot" class="stat total">(11)</div>
+        <div id="framesRight" class="stat frames">0</div>
+        <div id="p2Points" class="stat points">0</div>
+      </div>
+
+      <div class="player-block" style="align-items:flex-end">
+        <div class="break" id="player2Break">Break: 0</div>
+        <div class="player-name"><svg id="tri2" class="tri" viewBox="0 0 10 10" width="16" height="16" style="display:none"><polygon points="2,1 8,5 2,9"/></svg> <span id="player2Name">Player 2</span></div>
+      </div>
+    </div>
+
+    <!-- Inputs row -->
+    <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+      <input id="player1NameInput" type="text" placeholder="Player 1" />
+      <input id="player2NameInput" type="text" placeholder="Player 2" />
+      <input id="bestOfInput" type="number" min="1" value="11" style="width:90px" />
+    </div>
+
+    <!-- Controls -->
+    <div class="controls" id="controls">
+      <button class="btn point" data-add="1">+1</button>
+      <button class="btn point" data-add="2">+2</button>
+      <button class="btn point" data-add="3">+3</button>
+      <button class="btn point" data-add="4">+4</button>
+
+      <button class="btn point" data-add="5">+5</button>
+      <button class="btn point" data-add="6">+6</button>
+      <button class="btn point" data-add="7">+7</button>
+      <button class="btn foul" data-foul="4">F4</button>
+
+      <button class="btn foul" data-foul="5">F5</button>
+      <button class="btn foul" data-foul="6">F6</button>
+      <button class="btn foul" data-foul="7">F7</button>
+      <button class="btn switch">Switch</button>
+
+      <button class="btn frame">Frame Over</button>
+      <button class="btn reset">Reset Frame</button>
+      <button class="btn undo">Undo</button>
+      <button id="recordBreak" class="btn record">Record Break</button>
+    </div>
+
+    <!-- Utility row -->
+    <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+      <input id="scoreA" type="number" placeholder="Score A" style="width:96px" />
+      <input id="scoreB" type="number" placeholder="Score B" style="width:96px" />
+      <button id="setScore" class="small-btn">Set Score</button>
+      <button id="setFrames" class="small-btn">Set Frames</button>
+      <button id="toggleAdvanced" class="small-btn" aria-expanded="false">Advanced ▾</button>
+    </div>
+
+    <!-- Advanced controls (collapsed by default) -->
+    <div id="advanced" class="advanced" aria-hidden="true">
+      <div style="display:flex;gap:8px;">
+        <button id="setBestBtn" class="small-btn">Set Best</button>
+        <div class="overlay-url" id="overlayUrl" title="Tap to copy or open">overlay url</div>
+        <button id="showQR" class="small-btn">Show Overlay</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button id="clearAll" class="small-btn" style="background:#f8d7da">Clear DB (danger)</button>
+        <div class="hint">Advanced controls hidden by default to avoid accidental presses.</div>
+      </div>
+    </div>
+
+    <div style="height:18px"></div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <script>
+    // ----- Firebase config (your values) -----
+    const firebaseConfig = {
+      apiKey: "AIzaSyBDbsioPPTlWkLFRz2Txvit2QD-9TRD0ac",
+      authDomain: "snookeroverlay.firebaseapp.com",
+      databaseURL: "https://snookeroverlay-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "snookeroverlay",
+      storageBucket: "snookeroverlay.firebasestorage.app",
+      messagingSenderId: "497322959665",
+      appId: "1:497322959665:web:d5c736f4b1cdca5d2e0610",
+      measurementId: "G-25K6FK3222"
+    };
+    // -----------------------------------------
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // params and ref
+    const params = new URLSearchParams(location.search);
+    const matchId = params.get('match') || 'match1';
+    const ref = db.ref('matches/' + matchId);
+
+    // UI elements
+    const p1NameEl = document.getElementById('player1Name');
+    const p2NameEl = document.getElementById('player2Name');
+    const p1BreakEl = document.getElementById('player1Break');
+    const p2BreakEl = document.getElementById('player2Break');
+    const p1PointsEl = document.getElementById('p1Points');
+    const p2PointsEl = document.getElementById('p2Points');
+    const fLeftEl = document.getElementById('framesLeft');
+    const fRightEl = document.getElementById('framesRight');
+    const totalEl = document.getElementById('totalSlot');
+    const tri1 = document.getElementById('tri1');
+    const tri2 = document.getElementById('tri2');
+
+    const player1NameInput = document.getElementById('player1NameInput');
+    const player2NameInput = document.getElementById('player2NameInput');
+    const bestOfInput = document.getElementById('bestOfInput');
+
+    const overlayUrlEl = document.getElementById('overlayUrl');
+
+    // overlay url builder
+    function buildOverlayUrl(){
+      if(location.protocol === 'file:') {
+        return 'https://YOURNAME.github.io/snooker-overlay/overlay.html?match=' + encodeURIComponent(matchId);
+      }
+      return location.origin + location.pathname.replace(/\/[^/]*$/, '/overlay.html') + '?match=' + encodeURIComponent(matchId);
+    }
+    overlayUrlEl.textContent = buildOverlayUrl();
+
+    // undo stack
+    let undoStack = [];
+    function pushUndo(snapshot){ undoStack.push(snapshot); if(undoStack.length>200) undoStack.shift(); }
+    function patchDB(patch){ ref.once('value').then(snap=>{ pushUndo(snap.val()||{}); ref.update(patch); }); }
+    function addToField(field, n){ ref.child(field).transaction(c => (c||0)+n); }
+
+    // wire add points
+    document.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+      const n = parseInt(btn.getAttribute('data-add'));
+      ref.child('currentPlayer').once('value').then(snap => {
+        const cp = snap.val() || 'player1';
+        const scoreField = (cp==='player1') ? 'scoreA' : 'scoreB';
+        const breakField = (cp==='player1') ? 'breakA' : 'breakB';
+        addToField(scoreField, n);
+        addToField(breakField, n);
+      });
+    }));
+
+    // fouls
+    document.querySelectorAll('[data-foul]').forEach(btn => btn.addEventListener('click', () => {
+      const n = parseInt(btn.getAttribute('data-foul'));
+      ref.child('currentPlayer').once('value').then(snap => {
+        const cp = snap.val() || 'player1';
+        const opp = (cp==='player1') ? 'scoreB' : 'scoreA';
+        addToField(opp, n);
+        const offenderBreak = (cp==='player1') ? 'breakA' : 'breakB';
+        ref.child(offenderBreak).set(0);
+      });
+    }));
+
+    // Switch: flip and clear offender's break
+    document.querySelectorAll('.switch').forEach(btn => btn.addEventListener('click', () => {
+      ref.child('currentPlayer').once('value').then(snap => {
+        const cp = snap.val() || 'player1';
+        const newCp = (cp==='player1') ? 'player2' : 'player1';
+        const offender = (cp==='player1') ? 'breakA' : 'breakB';
+        ref.once('value').then(snap => { pushUndo(snap.val()||{}); ref.update({ currentPlayer: newCp }); ref.child(offender).set(0); });
+      });
+    }));
+
+    // Frame Over (confirm)
+    document.querySelectorAll('.frame').forEach(btn => btn.addEventListener('click', () => {
+      if(!confirm('Mark frame over? This will record frames and reset scores.')) return;
+      ref.once('value').then(snap => {
+        pushUndo(snap.val()||{});
+        const v = snap.val()||{};
+        const a = v.scoreA||0, b = v.scoreB||0;
+        if(a>b) ref.child('framesA').transaction(c => (c||0)+1);
+        else if(b>a) ref.child('framesB').transaction(c => (c||0)+1);
+        ref.update({ scoreA:0, scoreB:0, breakA:0, breakB:0, currentPlayer:'player1' });
+      });
+    }));
+
+    // Reset
+    document.querySelectorAll('.reset').forEach(btn => btn.addEventListener('click', () => {
+      if(!confirm('Reset current frame?')) return;
+      ref.once('value').then(snap => { pushUndo(snap.val()||{}); ref.update({ scoreA:0, scoreB:0, breakA:0, breakB:0, currentPlayer:'player1' }); });
+    }));
+
+    // Undo
+    document.querySelectorAll('.undo').forEach(btn => btn.addEventListener('click', () => {
+      const last = undoStack.pop();
+      if(!last){ alert('Nothing to undo'); return; }
+      ref.set(last);
+    }));
+
+    // Record Break (Option A)
+    document.getElementById('recordBreak').addEventListener('click', () => {
+      ref.once('value').then(snap => {
+        const v = snap.val()||{};
+        const cp = v.currentPlayer || 'player1';
+        const breakVal = (cp==='player1') ? (v.breakA||0) : (v.breakB||0);
+        if(!breakVal || breakVal<=0){ alert('No break to record for current player'); return; }
+        const playerName = (cp==='player1') ? (v.player1Name||'Player 1') : (v.player2Name||'Player 2');
+        const frameNumber = (v.framesA||0) + (v.framesB||0) + 1;
+        const entry = { player: playerName, value: breakVal, ts: Date.now(), frame: frameNumber };
+        ref.child('breaks').push(entry).then(()=> {
+          const old = document.title; document.title = 'Recorded ' + breakVal; setTimeout(()=>document.title = old,700);
+        }).catch(err => alert('Error recording break: ' + err.message));
+      });
+    });
+
+    // Set score/frames
+    document.getElementById('setScore').addEventListener('click', () => {
+      const a = parseInt(document.getElementById('scoreA').value)||0;
+      const b = parseInt(document.getElementById('scoreB').value)||0;
+      ref.once('value').then(s => { pushUndo(s.val()||{}); ref.update({ scoreA:a, scoreB:b }); });
+    });
+    document.getElementById('setFrames').addEventListener('click', () => {
+      const a = parseInt(document.getElementById('scoreA').value)||0;
+      const b = parseInt(document.getElementById('scoreB').value)||0;
+      ref.once('value').then(s => { pushUndo(s.val()||{}); ref.update({ framesA:a, framesB:b }); });
+    });
+
+    document.getElementById('setBestBtn').addEventListener('click', () => {
+      const v = parseInt(bestOfInput.value) || 11;
+      patchDB({ bestOf: v });
+    });
+
+    // toggle advanced
+    const advEl = document.getElementById('advanced');
+    const toggleAdv = document.getElementById('toggleAdvanced');
+    toggleAdv.addEventListener('click', () => {
+      const showing = advEl.classList.toggle('show');
+      advEl.setAttribute('aria-hidden', !showing);
+      toggleAdv.textContent = showing ? 'Advanced ▴' : 'Advanced ▾';
+    });
+
+    // overlay open/copy
+    document.getElementById('showQR').addEventListener('click', () => {
+      const url = buildOverlayUrl();
+      try { window.open(url, '_blank'); } catch(e){ alert(url); }
+    });
+    overlayUrlEl.addEventListener('click', () => {
+      const url = buildOverlayUrl();
+      navigator.clipboard?.writeText(url).then(()=> { overlayUrlEl.textContent = 'Copied ✓'; setTimeout(()=> overlayUrlEl.textContent = url,800); }).catch(()=> alert(url));
+    });
+
+    // listen to DB and update UI live
+    ref.on('value', snap => {
+      const v = snap.val() || {};
+      p1NameEl.textContent = v.player1Name || 'Player 1';
+      p2NameEl.textContent = v.player2Name || 'Player 2';
+      p1BreakEl.textContent = 'Break: ' + (v.breakA || 0);
+      p2BreakEl.textContent = 'Break: ' + (v.breakB || 0);
+      p1PointsEl.textContent = v.scoreA || 0;
+      p2PointsEl.textContent = v.scoreB || 0;
+      fLeftEl.textContent = v.framesA || 0;
+      fRightEl.textContent = v.framesB || 0;
+      totalEl.textContent = '(' + (v.bestOf || 11) + ')';
+      tri1.style.display = (v.currentPlayer === 'player1') ? 'inline-block' : 'none';
+      tri2.style.display = (v.currentPlayer === 'player2') ? 'inline-block' : 'none';
+
+      if(!player1NameInput.value) player1NameInput.value = v.player1Name || 'Player 1';
+      if(!player2NameInput.value) player2NameInput.value = v.player2Name || 'Player 2';
+      if(!bestOfInput.value) bestOfInput.value = v.bestOf || 11;
+    });
+
+    // debounce helper
+    function debounce(fn, wait=300){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), wait); }; }
+
+    // write-through for names and bestOf
+    player1NameInput.addEventListener('input', debounce(e => patchDB({ player1Name: e.target.value })));
+    player2NameInput.addEventListener('input', debounce(e => patchDB({ player2Name: e.target.value })));
+    bestOfInput.addEventListener('change', () => patchDB({ bestOf: parseInt(bestOfInput.value) || 11 }));
+
+    // initialize DB if missing
+    ref.once('value').then(snap => {
+      if(!snap.exists()){
+        ref.set({ scoreA:0, scoreB:0, framesA:0, framesB:0, breakA:0, breakB:0, bestOf:11, currentPlayer:'player1', player1Name:'Player 1', player2Name:'Player 2' });
+      }
+    });
+
+    // keyboard shortcuts (optional)
+    document.addEventListener('keydown', (e) => {
+      if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA')) return;
+      switch(e.key){
+        case '1': document.querySelector('[data-add="1"]').click(); break;
+        case '2': document.querySelector('[data-add="2"]').click(); break;
+        case '3': document.querySelector('[data-add="3"]').click(); break;
+        case '4': document.querySelector('[data-add="4"]').click(); break;
+        case '5': document.querySelector('[data-add="5"]').click(); break;
+        case '6': document.querySelector('[data-add="6"]').click(); break;
+        case '7': document.querySelector('[data-add="7"]').click(); break;
+        case 's': document.querySelectorAll('.switch')[0].click(); break;
+      }
+    });
+  </script>
+</body>
+</html>

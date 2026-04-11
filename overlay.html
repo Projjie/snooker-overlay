@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Snooker Overlay — Royal Theme</title>
+
+  <!-- Poppins font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --width:1920px;
+      --height:1080px;
+      --bar-h:100px;
+
+      /* Colors */
+      --navy: #0d1b2a;
+      --slate: #182233;
+      --gold:  #d4af37;
+      --gold-dark: #b58f2a;
+
+      --text-light: #ffffff;
+      --text-dark: #071014;
+      --border: rgba(0,0,0,0.18);
+
+      font-family: 'Poppins', Arial, sans-serif;
+    }
+
+    html,body{
+      margin:0;
+      height:100%;
+      background:transparent;
+    }
+
+    /* Stage sized to 1920x1080 so it fits your stream canvas */
+    .stage {
+      width: var(--width);
+      height: var(--height);
+      position: relative;
+      box-sizing: border-box;
+      pointer-events: none; /* display-only */
+    }
+
+    /* Full-width score bar at top */
+    .scorebar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: var(--bar-h);
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    /* Left / Right panels (names & break) */
+    .panel-left, .panel-right {
+      height: 100%;
+      display:flex;
+      align-items:center;
+      box-sizing:border-box;
+      border: 1px solid var(--border);
+    }
+    .panel-left { flex:0 0 700px; background: var(--navy); padding-left: 18px; justify-content:flex-start; }
+    .panel-right{ flex:0 0 700px; background: var(--navy); padding-right: 18px; justify-content:flex-end; }
+
+    .side-contents { display:flex; flex-direction:column; gap:6px; color:var(--text-light); pointer-events:none; }
+    .break { font-size:14px; font-weight:700; color:var(--gold); }
+    .names { display:flex; align-items:center; gap:10px; }
+    .player-name { font-size:24px; font-weight:800; color:var(--text-light); white-space:nowrap; }
+
+    /* Center area: points / frames / total */
+    .center {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      height:100%;
+      flex:1;
+      pointer-events:none;
+    }
+
+    .box {
+      height: 56px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-variant-numeric: tabular-nums;
+      font-weight:800;
+      box-sizing:border-box;
+      border-radius:8px;
+      border: 1px solid var(--border);
+      padding:0 12px;
+    }
+
+    .points { background: linear-gradient(180deg, var(--gold), var(--gold-dark)); color: var(--text-dark); font-size:28px; min-width:90px; }
+    .frames { background: var(--slate); color: var(--text-light); font-size:20px; min-width:88px; }
+    .total  { background: var(--slate); color: var(--text-light); font-size:30px; font-weight:800; min-width:120px; }
+
+    .tri { width:20px; height:20px; display:inline-block; vertical-align:middle; }
+    .tri polygon { fill: var(--text-light); }
+
+    /* Tournament banner — now with semi-transparent backdrop for legibility */
+    .tournament-banner {
+      position:absolute;
+      top: calc(var(--bar-h) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      display:inline-block;
+      background: rgba(13,27,42,0.65); /* semi-transparent navy */
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size:16px;
+      font-weight:700;
+      letter-spacing:1.5px;
+      text-transform:uppercase;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      pointer-events: none;
+      z-index: 10;
+      text-align:center;
+    }
+
+    @media (max-width:1200px){
+      .player-name{ font-size:18px; }
+      .points { font-size:22px; min-width:70px; }
+      .total { font-size:22px; min-width:90px; }
+      .tournament-banner { font-size:14px; padding:5px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" aria-hidden="false">
+    <div class="scorebar" role="region" aria-label="Scorebar">
+      <!-- Left name panel -->
+      <div class="panel-left">
+        <div class="side-contents" style="margin-left:8px">
+          <div class="break" id="player1Break">Break: 0</div>
+          <div class="names">
+            <div class="player-name" id="player1Name">Player 1</div>
+            <svg class="tri" id="tri1" viewBox="0 0 10 10" aria-hidden="true"><polygon points="8,1 2,5 8,9"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center boxes -->
+      <div class="center">
+        <div id="p1Points" class="box points">0</div>
+        <div id="framesLeft" class="box frames">0</div>
+        <div id="totalSlot" class="box total">(11)</div>
+        <div id="framesRight" class="box frames">0</div>
+        <div id="p2Points" class="box points">0</div>
+      </div>
+
+      <!-- Right name panel -->
+      <div class="panel-right">
+        <div class="side-contents" style="margin-right:8px; align-items:flex-end;">
+          <div class="break" id="player2Break">Break: 0</div>
+          <div class="names" style="justify-content:flex-end;">
+            <svg class="tri" id="tri2" viewBox="0 0 10 10" aria-hidden="true"><polygon points="2,1 8,5 2,9"/></svg>
+            <div class="player-name" id="player2Name">Player 2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tournament Banner -->
+    <div class="tournament-banner">
+      TSR 15 REDS SNOOKER OPEN TOURNAMENT, SEPTEMBER 2025
+    </div>
+  </div>
+
+  <!-- Firebase + live data listener (display-only) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script>
+    // ---- Firebase config (your project's values) ----
+    const firebaseConfig = {
+      apiKey: "AIzaSyBDbsioPPTlWkLFRz2Txvit2QD-9TRD0ac",
+      authDomain: "snookeroverlay.firebaseapp.com",
+      databaseURL: "https://snookeroverlay-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "snookeroverlay",
+      storageBucket: "snookeroverlay.firebasestorage.app",
+      messagingSenderId: "497322959665",
+      appId: "1:497322959665:web:d5c736f4b1cdca5d2e0610",
+      measurementId: "G-25K6FK3222"
+    };
+    // ------------------------------------------------
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Choose match via ?match=table1 (default match1)
+    const params = new URLSearchParams(location.search);
+    const matchId = params.get('match') || 'match1';
+    const ref = db.ref('matches/' + matchId);
+
+    // Local mirror of DB state
+    let state = {
+      scoreA:0, scoreB:0, framesA:0, framesB:0, breakA:0, breakB:0, bestOf:11, currentPlayer:'player1', player1Name:'Player 1', player2Name:'Player 2'
+    };
+
+    function apply(v){
+      if(!v) v = {};
+      state.scoreA = v.scoreA || 0;
+      state.scoreB = v.scoreB || 0;
+      state.framesA = v.framesA || 0;
+      state.framesB = v.framesB || 0;
+      state.breakA = v.breakA || 0;
+      state.breakB = v.breakB || 0;
+      state.bestOf = v.bestOf || 11;
+      state.currentPlayer = v.currentPlayer || 'player1';
+      state.player1Name = v.player1Name || 'Player 1';
+      state.player2Name = v.player2Name || 'Player 2';
+      render();
+    }
+
+    function render(){
+      document.getElementById('p1Points').textContent = state.scoreA;
+      document.getElementById('p2Points').textContent = state.scoreB;
+      document.getElementById('framesLeft').textContent = state.framesA;
+      document.getElementById('framesRight').textContent = state.framesB;
+      document.getElementById('totalSlot').textContent = '(' + state.bestOf + ')';
+      document.getElementById('player1Break').textContent = 'Break: ' + state.breakA;
+      document.getElementById('player2Break').textContent = 'Break: ' + state.breakB;
+      document.getElementById('player1Name').textContent = state.player1Name;
+      document.getElementById('player2Name').textContent = state.player2Name;
+
+      // show triangle for active player
+      document.getElementById('tri1').style.display = (state.currentPlayer === 'player1') ? 'inline-block' : 'none';
+      document.getElementById('tri2').style.display = (state.currentPlayer === 'player2') ? 'inline-block' : 'none';
+    }
+
+    // Listen realtime
+    ref.on('value', snap => apply(snap.val()));
+    // initial render (in case DB is empty)
+    ref.once('value').then(snap => apply(snap.val()));
+  </script>
+</body>
+</html>
