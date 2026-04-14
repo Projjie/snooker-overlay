@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Baulkline Zonals - Tournament Lobby</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --navy: #0d1b2a;
+      --slate: #182233;
+      --gold:  #d4af37;
+      --bg: #f4f6f8;
+      font-family: 'Poppins', Arial, sans-serif;
+    }
+
+    body { 
+      margin: 0; 
+      background: var(--bg); 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      padding: 40px 20px; 
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { 
+      max-width: 500px; 
+      width: 100%; 
+      background: #ffffff; 
+      padding: 30px; 
+      border-radius: 16px; 
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+      text-align: center; 
+      box-sizing: border-box;
+    }
+
+    h1 { 
+      color: var(--navy); 
+      margin: 0 0 8px 0; 
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    p { 
+      color: #666; 
+      margin: 0 0 30px 0; 
+      font-size: 15px;
+    }
+
+    .table-btn {
+      display: flex; 
+      flex-direction: column;
+      justify-content: center;
+      width: 100%; 
+      padding: 16px; 
+      margin-bottom: 12px;
+      background: var(--slate); 
+      color: #ffffff; 
+      text-decoration: none;
+      font-size: 22px; 
+      font-weight: 700; 
+      border-radius: 12px;
+      transition: all 0.2s ease; 
+      border: 2px solid transparent;
+      box-sizing: border-box;
+    }
+
+    .table-btn:hover, .table-btn:active { 
+      background: var(--navy); 
+      border-color: var(--gold); 
+      color: var(--gold); 
+      transform: translateY(-2px);
+    }
+
+    .table-btn span { 
+      font-weight: 500; 
+      font-size: 14px; 
+      opacity: 0.7; 
+      margin-top: 4px;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Baulkline Zonals</h1>
+    <p>Select a table to open the Referee Control Panel</p>
+
+    <a href="Control.html?match=table1" class="table-btn">
+      Table 1 
+      <span>Click to officiate</span>
+    </a>
+    
+    <a href="Control.html?match=table2" class="table-btn">
+      Table 2 
+      <span>Click to officiate</span>
+    </a>
+    
+    <a href="Control.html?match=table3" class="table-btn">
+      Table 3 
+      <span>Click to officiate</span>
+    </a>
+  </div>
+
+</body>
+</html>
